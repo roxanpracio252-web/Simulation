@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Memory Game Pro Fixed</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+:root{
+    --mainColor:#ff7675;
+    /* Light Mode Variables */
+    --bg-gradient: linear-gradient(135deg,#ffecd2,#fcb69f);
+    --text-color: #2d3436;
+    --card-bg: #2d3436;
+    --board-bg: rgba(255,255,255,0.7);
+    --control-bg: white;
+}
+
+/* Dark Mode Overrides */
+body.dark-mode {
+    --bg-gradient: linear-gradient(135deg, #2d3436, #000000);
+    --text-color: #dfe6e9;
+    --card-bg: #636e72;
+    --board-bg: rgba(0,0,0,0.5);
+    --control-bg: #2d3436;
+}
+
+body{
+    font-family: Arial, sans-serif;
+    text-align:center;
+    background: var(--bg-gradient);
+    margin:0;
+    padding:15px;
+    color: var(--text-color);
+    transition: background 0.3s ease;
+}
+
+/* ===== TITLE ===== */
+h1{
+    color: var(--text-color);
+}
+
+/* ===== CONTROLS ===== */
+.controls{
+    background: var(--control-bg);
+    padding:12px;
+    border-radius:12px;
+    display:inline-block;
+    margin-bottom:10px;
+    transition: background 0.3s ease;
+}
+
+button{
+    padding:10px 15px;
+    margin:5px;
+    border:none;
+    border-radius:8px;
+    cursor:pointer;
+    font-weight:bold;
+    background:var(--mainColor);
+    color:white;
+}
+
+/* Specific button for theme toggle */
+.theme-btn {
+    background: #636e72;
+}
+
+/* ===== INFO ===== */
+.info{
+    margin:10px;
+    font-weight:bold;
+}
+
+/* ===== 🧺 BIGGER CONTAINER ===== */
+.game-container{
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    width:100%;
+    margin-top:10px;
+}
+
+/* ===== BOARD (BIGGER + CLEAN SPACING) ===== */
+.game-board{
+    display:grid;
+    gap:10px; 
+    padding:20px;
+    background: var(--board-bg);
+    border-radius:20px;
+    border:2px solid rgba(0,0,0,0.1);
+    width:95vw;
+    max-width:600px;
+    transition: background 0.3s ease;
+}
+
+/* ===== CARD (BIGGER + RESPONSIVE) ===== */
+.card{
+    width:100%;
+    aspect-ratio:1/1;
+    background: var(--card-bg);
+    border-radius:10px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:clamp(18px, 3vw, 28px);
+    color:transparent;
+    cursor:pointer;
+    transition: 0.2s, background 0.3s ease;
+    border:1px solid rgba(255,255,255,0.2);
+}
+
+.card:hover{
+    transform:scale(1.05);
+}
+
+.card.flipped{
+    background:white;
+    color:black;
+}
+
+.card.matched{
+    background:var(--mainColor);
+    color:white;
+}
+
+/* ===== LEVEL TEXT ===== */
+#levelText{
+    margin-top:10px;
+    font-weight:bold;
+}
+
+/* ===== MOBILE FIX ===== */
+@media (max-width:500px){
+    .game-board{
+        max-width:95vw;
+        gap:6px;
+        padding:12px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<h1>🧠 Memory Game (Fixed Hard Mode)</h1>
+
+<div class="controls">
+    <button onclick="startGame()">Start</button>
+    <button onclick="resetGame()">Restart</button>
+    <button class="theme-btn" onclick="toggleDarkMode()">🌓 Toggle Dark Mode</button>
+</div>
+
+<div class="info">
+    ⏱ Time: <span id="time">0</span>s |
+    🎯 Moves: <span id="moves">0</span> |
+    🏆 Level: <span id="level">1</span>
+</div>
+
+<div id="levelText"></div>
+
+<div class="game-container">
+    <div id="board" class="game-board"></div>
+</div>
+
+<script>
+
+// ===== THEME LOGIC =====
+function toggleDarkMode() {
+    document.body.classList.toggle("dark-mode");
+}
+
+// ===== GAME DATA =====
+const gameModes = {
+    fruits:["🍎","🍌","🍇","🍓","🍍","🍉","🥝","🍒","🍑","🍋","🥥","🍊","🍈","🍏","🍐","🍅","🥑","🥦","🥕","🌽","🫐","🍄","🥔","🧄","🧅"]
+};
+
+let firstCard=null, secondCard=null, lockBoard=false;
+let moves=0, time=0, countdown;
+let level=1;
+
+// ===== START GAME =====
+function startGame(){
+    resetGame();
+
+    let size=getGrid(level);
+    let limit=getTime(level);
+
+    time=limit;
+    document.getElementById("time").innerText=time;
+    document.getElementById("level").innerText=level;
+
+    let total=size*size;
+    let needed=total/2;
+
+    let items=gameModes.fruits.slice(0,needed);
+    let gameItems=[...items,...items];
+
+    gameItems.sort(()=>Math.random()-0.5);
+
+    const board=document.getElementById("board");
+    board.innerHTML="";
+
+    board.style.gridTemplateColumns=`repeat(${size},1fr)`;
+
+    gameItems.forEach(item=>{
+        let card=document.createElement("div");
+        card.classList.add("card");
+        card.dataset.item=item;
+        card.innerHTML=item;
+        card.addEventListener("click",flipCard);
+        board.appendChild(card);
+    });
+
+    countdown=setInterval(()=>{
+        time--;
+        document.getElementById("time").innerText=time;
+
+        if(time<=0){
+            clearInterval(countdown);
+            level=1;
+            startGame();
+        }
+    },1000);
+}
+
+// ===== LEVEL SETTINGS =====
+function getGrid(lvl){
+    if(lvl<=2) return 4;
+    if(lvl<=5) return 6;
+    if(lvl<=8) return 8;
+    return 10;
+}
+
+function getTime(lvl){
+    return Math.max(10, 50 - lvl*4);
+}
+
+// ===== GAME LOGIC =====
+function flipCard(){
+    if(lockBoard) return;
+    if(this===firstCard) return;
+
+    this.classList.add("flipped");
+
+    if(!firstCard){
+        firstCard=this;
+        return;
+    }
+
+    secondCard=this;
+    moves++;
+    document.getElementById("moves").innerText=moves;
+
+    checkMatch();
+}
+
+function checkMatch(){
+    let match=firstCard.dataset.item===secondCard.dataset.item;
+
+    if(match){
+        firstCard.classList.add("matched");
+        secondCard.classList.add("matched");
+        resetTurn();
+        checkWin();
+    }else{
+        lockBoard=true;
+        setTimeout(()=>{
+            firstCard.classList.remove("flipped");
+            secondCard.classList.remove("flipped");
+            resetTurn();
+        },400);
+    }
+}
+
+function resetTurn(){
+    firstCard=null;
+    secondCard=null;
+    lockBoard=false;
+}
+
+// ===== NEXT LEVEL =====
+function checkWin(){
+    let cards=document.querySelectorAll(".card");
+    let matched=document.querySelectorAll(".matched");
+
+    if(cards.length===matched.length && cards.length > 0){
+        clearInterval(countdown);
+
+        level++;
+
+        document.getElementById("levelText").innerText="🔥 Level Up! Getting Harder...";
+
+        setTimeout(()=>{
+            document.getElementById("levelText").innerText="";
+            startGame();
+        },900);
+    }
+}
+
+// ===== RESET =====
+function resetGame(){
+    clearInterval(countdown);
+    moves=0;
+    time=0;
+    document.getElementById("moves").innerText=0;
+    document.getElementById("time").innerText=0;
+    document.getElementById("board").innerHTML="";
+}
+</script>
+
+</body>
+</html>
